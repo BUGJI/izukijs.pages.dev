@@ -1,0 +1,351 @@
+---
+/**
+ * 演示二：Agent × MCP —— 对话只看结果：用户请求 → 进度计数（可展开工具明细）→ 最终回复。
+ * 初始 HTML 渲染第 0 步（用户消息与进度卡片可见、手机在桌面）；此面板默认 hidden，由 Tab 切换显示。
+ */
+import type { DemoContent } from '../../scripts/demo/types';
+import { MCP_STEPS, MCP_TOOL_TOTAL, mcpStateAt } from '../../scripts/demo/scenario';
+import PhoneShell from './PhoneShell.astro';
+import HomeScreen from './HomeScreen.astro';
+import DemoToolbar from './DemoToolbar.astro';
+
+interface Props {
+  content: DemoContent;
+  id?: string;
+}
+const { content, id = 'demo-mcp' } = Astro.props;
+const common = content.common;
+const m = content.mcp;
+
+const state0 = mcpStateAt(0);
+const typedChars = Array.from(m.ui.typedText);
+const i18n = { controls: common.controls };
+
+const totalTools = MCP_TOOL_TOTAL;
+const lastStep = m.steps.length - 1;
+
+// 进度文案模板：{done} / {total} 拆成前后缀，由 JS 只更新计数
+const [runBefore, runRest] = m.progress.running.split('{done}');
+const [runBetween, runAfter] = runRest.split('{total}');
+const [doneBefore, doneAfter] = m.progress.done.split('{total}');
+
+// 键盘按键（纯装饰）
+const kbRows = [
+  ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+  ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+  ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
+];
+---
+
+<div
+  class="demo-panel"
+  id={`${id}-panel`}
+  data-demo="mcp"
+  role="tabpanel"
+  aria-labelledby={`${id}-tab`}
+  data-index="0"
+  data-playing="false"
+  data-blocked="false"
+  data-last="false"
+  data-i18n={JSON.stringify(i18n)}
+  hidden
+>
+  <DemoToolbar
+    labels={common.controls}
+    controlsLabel={common.controlsLabel}
+    stepLabel={common.stepLabel}
+    captions={m.steps}
+    current={0}
+  />
+
+  <div class="demo-stage mcp-stage">
+    <div class="mcp-grid">
+      <!-- ============ 手机 ============ -->
+      <div class="demo-phone-col mcp-phone-col">
+        <PhoneShell
+          label={m.phoneLabel}
+          attrs={{
+            'data-screen': state0.screen,
+            'data-hl': state0.hl ?? '',
+            'data-kb': state0.keyboard ? '1' : '0',
+            'data-typed': state0.typed ? '1' : '0',
+            'data-sent': state0.sent ? '1' : '0',
+          }}
+        >
+          <HomeScreen date={common.home.date} apps={common.home.apps} />
+
+          <!-- 会话列表 -->
+          <div class="app-screen app-chats">
+            <div class="chats-head">
+              <h4 class="app-h1">{m.ui.chatsTitle}</h4>
+              <span class="chats-search">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6"></circle>
+                  <path d="m16 16 4 4"></path>
+                </svg>
+                <span>{m.ui.chatsSearch}</span>
+              </span>
+            </div>
+            <ul class="chat-list">
+              <li class="chat-item chat-item-group">
+                <span class="chat-ava is-group" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <circle cx="9" cy="9" r="3"></circle>
+                    <circle cx="16.5" cy="10" r="2.4"></circle>
+                    <path d="M3.5 19c.5-3 2.6-4.5 5.5-4.5s5 1.5 5.5 4.5"></path>
+                    <path d="M14.5 14.8c2.2-.2 4.5.8 5.4 3.7"></path>
+                  </svg>
+                </span>
+                <div class="chat-item-main">
+                  <div class="chat-item-top">
+                    <strong>{m.ui.groupName}</strong>
+                    <span class="chat-time">{m.ui.groupTime}</span>
+                  </div>
+                  <p class="chat-preview">{m.ui.groupPreview}</p>
+                </div>
+                <span class="chat-unread">{m.ui.groupBadge}</span>
+                <span class="hl-box" aria-hidden="true">
+                  <span class="hl-tag">{m.ui.hlOcr}</span>
+                </span>
+                <span class="tap-ring" aria-hidden="true"></span>
+              </li>
+
+              <li class="chat-item">
+                <span class="chat-ava" aria-hidden="true">{m.ui.peerWang.slice(0, 1)}</span>
+                <div class="chat-item-main">
+                  <div class="chat-item-top">
+                    <strong>{m.ui.peerWang}</strong>
+                    <span class="chat-time">{m.ui.peerWangTime}</span>
+                  </div>
+                  <p class="chat-preview">{m.ui.peerWangPreview}</p>
+                </div>
+              </li>
+
+              <li class="chat-item">
+                <span class="chat-ava is-b" aria-hidden="true">{m.ui.family.slice(0, 1)}</span>
+                <div class="chat-item-main">
+                  <div class="chat-item-top">
+                    <strong>{m.ui.family}</strong>
+                    <span class="chat-time">{m.ui.familyTime}</span>
+                  </div>
+                  <p class="chat-preview">{m.ui.familyPreview}</p>
+                </div>
+              </li>
+
+              <li class="chat-item">
+                <span class="chat-ava is-c" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M7 3.5h7l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20V5A1.5 1.5 0 0 1 7.5 3.5Z" transform="translate(.5 -.5)"></path>
+                    <path d="M14 3.5V8h4" transform="translate(.5 -.5)"></path>
+                  </svg>
+                </span>
+                <div class="chat-item-main">
+                  <div class="chat-item-top">
+                    <strong>{m.ui.files}</strong>
+                    <span class="chat-time">{m.ui.filesTime}</span>
+                  </div>
+                  <p class="chat-preview">{m.ui.filesPreview}</p>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <!-- 群聊 -->
+          <div class="app-screen app-chat">
+            <div class="chat-main">
+              <div class="chat-main-head">
+                <span class="chat-back" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"></path></svg>
+                </span>
+                <div class="chat-main-title">
+                  <strong>{m.ui.chatHeader}</strong>
+                  <span>{m.ui.chatHeaderSub}</span>
+                </div>
+                <span class="chat-more" aria-hidden="true"><i></i><i></i><i></i></span>
+              </div>
+
+              <div class="chat-msgs">
+                <span class="chat-day">{m.ui.dayDivider}</span>
+
+                <div class="chat-msg-line msg-in msg-in-first">
+                  <span class="msg-ava" aria-hidden="true">{m.ui.msg1Sender.slice(0, 1)}</span>
+                  <div class="msg-col">
+                    <span class="msg-sender">{m.ui.msg1Sender}</span>
+                    <div class="msg-bubble">
+                      {m.ui.msg1Text}
+                      <span class="hl-box" aria-hidden="true">
+                        <span class="hl-tag">{m.ui.hlOcr}</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="chat-msg-line msg-in">
+                  <span class="msg-ava is-b" aria-hidden="true">{m.ui.msg2Sender.slice(0, 1)}</span>
+                  <div class="msg-col">
+                    <span class="msg-sender">{m.ui.msg2Sender}</span>
+                    <div class="msg-bubble">{m.ui.msg2Text}</div>
+                  </div>
+                </div>
+
+                <div class="chat-msg-line msg-out">
+                  <div class="msg-col">
+                    <div class="msg-bubble is-out">{m.ui.typedText}</div>
+                    <span class="msg-meta">
+                      {m.ui.sentMeta}
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m5 12.5 4 4 9-9"></path>
+                      </svg>
+                    </span>
+                    <span class="hl-box" aria-hidden="true">
+                      <span class="hl-tag">{m.ui.hlSent}</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="chat-input">
+                <div class="chat-field">
+                  <span class="chat-placeholder">{m.ui.inputPlaceholder}</span>
+                  <span class="chat-value type-text" aria-hidden="true"
+                    >{typedChars.map((ch, i) => (
+                      <span class="ch" style={`--i:${i}`}>{ch === ' ' ? '\u00A0' : ch}</span>
+                    ))}</span
+                  >
+                  <span class="hl-box" aria-hidden="true">
+                    <span class="hl-tag">{m.ui.hlInput}</span>
+                  </span>
+                  <span class="tap-ring" aria-hidden="true"></span>
+                </div>
+                <span class="chat-send">
+                  {m.ui.sendLabel}
+                  <span class="tap-ring" aria-hidden="true"></span>
+                </span>
+              </div>
+            </div>
+
+            <div class="fake-kb" aria-hidden="true">
+              {
+                kbRows.map((row, r) => (
+                  <div class="kb-row">
+                    {r === 2 && <span class="kb-key is-fn">⇧</span>}
+                    {row.map((key) => (
+                      <span class="kb-key">{key}</span>
+                    ))}
+                    {r === 2 && (
+                      <span class="kb-key is-fn">
+                        <svg viewBox="0 0 24 24">
+                          <path d="M9 7v9H5.5L10 20.5 14.5 16H11V7Z"></path>
+                        </svg>
+                      </span>
+                    )}
+                  </div>
+                ))
+              }
+              <div class="kb-row">
+                <span class="kb-key is-fn">?123</span>
+                <span class="kb-key is-space"></span>
+                <span class="kb-key is-fn">↵</span>
+              </div>
+            </div>
+          </div>
+
+          <span class="scan-layer" aria-hidden="true"></span>
+        </PhoneShell>
+      </div>
+
+      <!-- ============ Agent 对话（结果导向：请求 → 进度计数 → 最终回复） ============ -->
+      <section class="demo-card chat-panel mcp-chat-col" aria-labelledby={`${id}-chat-title`}>
+        <div class="demo-card-head demo-card-head-row">
+          <div>
+            <h3 id={`${id}-chat-title`}>{m.chatTitle}</h3>
+            <p>{m.chatSub}</p>
+          </div>
+          <span class="agent-avatar" aria-hidden="true">A</span>
+        </div>
+
+        <div class="chat-scroll" data-chat-scroll>
+          <ol class="chat-thread">
+            {
+              m.steps.map((step, i) =>
+                step.chat?.kind === 'user' ? (
+                  <li class="chat-msg from-user" data-chat-step={i} hidden={i !== 0}>
+                    <div class="bubble bubble-user">{step.chat.text}</div>
+                  </li>
+                ) : null,
+              )
+            }
+
+            <li class="chat-progress-item">
+              <div class="agent-progress" data-tool-progress data-state="running">
+                <div class="agent-progress-head" role="status" aria-live="polite">
+                  <span class="progress-state-icon" aria-hidden="true">
+                    <i class="spinner" />
+                    <svg viewBox="0 0 24 24">
+                      <path d="m5 12.5 4.5 4.5L19 7"></path>
+                    </svg>
+                  </span>
+                  <span class="progress-label progress-running">
+                    {runBefore}<span data-tool-done>0</span>{runBetween}<span data-tool-total>{totalTools}</span>{runAfter}
+                  </span>
+                  <span class="progress-label progress-done">
+                    {doneBefore}{totalTools}{doneAfter}
+                  </span>
+                </div>
+
+                <details class="tool-details">
+                  <summary>
+                    <span class="when-closed">{m.progress.showDetails}</span>
+                    <span class="when-open">{m.progress.hideDetails}</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m9 6 6 6-6 6"></path>
+                    </svg>
+                  </summary>
+                  <ol class="tool-lines">
+                    {
+                      m.steps.flatMap((step, i) =>
+                        (step.tools ?? []).map((tool) => (
+                          <li class="tool-line" data-tool-step={i} hidden={i !== 0}>
+                            <span class="tool-mark" aria-hidden="true">
+                              <i class="spinner" />
+                              <svg viewBox="0 0 24 24">
+                                <path d="m5 12.5 4.5 4.5L19 7"></path>
+                              </svg>
+                            </span>
+                            <code class="tool-name">{tool.name}</code>
+                            <span class="tool-result">{tool.result}</span>
+                            <span class="tool-pending-label">{m.progress.pendingLabel}</span>
+                          </li>
+                        )),
+                      )
+                    }
+                  </ol>
+                </details>
+              </div>
+            </li>
+
+            {
+              m.steps.map((step, i) =>
+                step.chat?.kind === 'agent' ? (
+                  <li class="chat-msg from-agent" data-chat-step={i} hidden={i !== lastStep}>
+                    <span class="msg-agent-ava" aria-hidden="true">A</span>
+                    <div class="bubble bubble-agent">
+                      <p>{step.chat.text}</p>
+                      {step.chat.badges && (
+                        <div class="bubble-badges">
+                          {step.chat.badges.map((badge) => (
+                            <span>{badge}</span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                ) : null,
+              )
+            }
+          </ol>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

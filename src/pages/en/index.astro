@@ -1,0 +1,9 @@
+---
+import Landing from '../../components/Landing.astro';
+import { CONTENT } from '../../content';
+import { getRelease } from '../../lib/release';
+
+const release = await getRelease();
+---
+
+<Landing lang="en" content={CONTENT.en} release={release} />

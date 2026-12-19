@@ -1,0 +1,856 @@
+---
+import '@fontsource-variable/inter/wght.css';
+import '@fontsource-variable/jetbrains-mono/wght.css';
+import type { Content, FeatureIcon, Lang, MatrixCell } from '../content';
+import { LINKS, docHref } from '../content';
+import type { ReleaseInfo } from '../lib/release';
+import { formatSize } from '../lib/release';
+import '../styles/global.css';
+import DemoSection from './demo/DemoSection.astro';
+import HeroPhone from './HeroPhone.astro';
+
+import iconImg from '../assets/icon.webp';
+
+interface Props {
+  lang: Lang;
+  content: Content;
+  release: ReleaseInfo;
+}
+
+const { lang, content: c, release } = Astro.props;
+const site = Astro.site ?? new URL('https://izukijs.pages.dev');
+const canonical = new URL(Astro.url.pathname, site);
+const ogImage = new URL('/og.png', site);
+const universal =
+  release.assets.find((a) => a.name === 'izukijs-universal-release.apk') ?? release.assets[0];
+const universalSize = formatSize(universal.size);
+// 构建时 GitHub API 不可用就走静态兜底：此时不要展示可能过期的版本号。
+const verifiedVersion = release.source === 'github' ? release.version : null;
+const assetByName = new Map(release.assets.map((a) => [a.name, a]));
+const isZh = lang === 'zh';
+
+const totalDocs = c.docs.groups.reduce((n, g) => n + g.items.length, 0);
+const coreDocs = c.docs.groups.reduce((n, g) => n + g.items.filter((i) => i.core).length, 0);
+const extraDocs = totalDocs - coreDocs;
+const docsMoreLabel = isZh ? `展开其余 ${extraDocs} 篇文档` : `Show ${extraDocs} more docs`;
+const docsLessLabel = isZh ? '收起文档' : 'Show fewer docs';
+
+const ui = isZh
+  ? {
+      copy: '复制',
+      copied: '已复制',
+      failed: '复制失败',
+      skip: '跳到正文',
+      menu: '导航菜单',
+      langShort: 'EN',
+      swipe: '左右滑动查看完整表格',
+      docsLess: docsLessLabel,
+      detailTabs: '进阶细节',
+      tabScripts: '脚本示例',
+      tabModes: '控制模式矩阵',
+      examplesLabel: '脚本示例',
+      heroBadge: '脚本自动执行',
+    }
+  : {
+      copy: 'Copy',
+      copied: 'Copied',
+      failed: 'Copy failed',
+      skip: 'Skip to content',
+      menu: 'Menu',
+      langShort: '中',
+      swipe: 'Swipe sideways to see the full table',
+      docsLess: docsLessLabel,
+      detailTabs: 'Advanced details',
+      tabScripts: 'Script examples',
+      tabModes: 'Control matrix',
+      examplesLabel: 'Script examples',
+      heroBadge: 'Script running',
+    };
+
+const ICONS: Record<string, string> = {
+  layers:
+    '<path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
+  code: '<path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/><path d="m13.5 4-3 16"/>',
+  history:
+    '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+  folder:
+    '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  screen: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/>',
+  bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3" r="1"/><path d="M9 13h.01"/><path d="M15 13h.01"/><path d="M9 17h6"/>',
+  bell: '<path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
+  check: '<path d="m5 12 4.5 4.5L19 7"/>',
+  cross: '<path d="m6 6 12 12"/><path d="M18 6 6 18"/>',
+  download: '<path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/>',
+  arrow: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
+  shield: '<path d="M12 3 5 6v5.2c0 4.3 2.9 8.1 7 9.3 4.1-1.2 7-5 7-9.3V6l-7-3Z"/><path d="M12 8.5v4.2"/><path d="M12 16h.01"/>',
+  github:
+    '<path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/>',
+  globe:
+    '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18Z"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+};
+
+// ---------- 构建期语法着色（零运行时依赖） ----------
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const TOKEN_RE =
+  /(\/\/.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(var|let|const|function|return|if|else|for|while|new|true|false|null)\b|\b(\d+(?:\.\d+)?)\b|\b(app|ocr|ai|selector|images|http|files|storages)\b|\b([A-Za-z_$][\w$]*)(?=\s*\()/g;
+
+function highlightLine(line: string): string {
+  let out = '';
+  let last = 0;
+  TOKEN_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = TOKEN_RE.exec(line))) {
+    out += esc(line.slice(last, m.index));
+    const cls = m[1] ? 'tc' : m[2] ? 'ts' : m[3] ? 'tk' : m[4] ? 'tn' : m[5] ? 'to' : 'tf';
+    out += `<span class="${cls}">${esc(m[0])}</span>`;
+    last = m.index + m[0].length;
+  }
+  out += esc(line.slice(last));
+  return out;
+}
+
+function renderCode(code: string): string {
+  return code
+    .split('\n')
+    .map((line, i) => {
+      const n = String(i + 1).padStart(2, '0');
+      return `<span class="cl"><span class="ln" aria-hidden="true">${n}</span><span class="lc">${line ? highlightLine(line) : ''}</span></span>`;
+    })
+    .join('');
+}
+
+const backendNames = c.demo.script.caps.backends.map((k) => c.demo.script.caps.rows[k].name);
+const firstExample = c.scripts.examples[0];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Izuki JS',
+  description: c.meta.description,
+  operatingSystem: 'Android 9+',
+  applicationCategory: 'DeveloperApplication',
+  ...(verifiedVersion ? { softwareVersion: verifiedVersion } : {}),
+  license: 'https://www.gnu.org/licenses/gpl-3.0.html',
+  downloadUrl: universal.url,
+  url: canonical.href,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+---
+
+<!doctype html>
+<html lang={c.htmlLang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{c.meta.title}</title>
+    <meta name="description" content={c.meta.description} />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content="#0a0f0d" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="zh-CN" href={new URL('/', site)} />
+    <link rel="alternate" hreflang="en" href={new URL('/en/', site)} />
+    <link rel="alternate" hreflang="x-default" href={new URL('/', site)} />
+    <link rel="icon" type="image/webp" href="/favicon.webp" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Izuki JS" />
+    <meta property="og:title" content={c.meta.title} />
+    <meta property="og:description" content={c.meta.description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={c.meta.title} />
+    <meta property="og:locale" content={isZh ? 'zh_CN' : 'en_US'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={c.meta.title} />
+    <meta name="twitter:description" content={c.meta.description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+    <script is:inline>
+      // 滚动进入动画的渐进增强：仅当支持 IntersectionObserver 且未开启减弱动效时，
+      // 才先隐藏待入场元素；3 秒内页面脚本未接管（加载或运行失败）就自动放开，避免内容一直不可见。
+      (function () {
+        var root = document.documentElement;
+        if (!('IntersectionObserver' in window)) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        root.classList.add('has-reveal');
+        window.setTimeout(function () {
+          if (root.dataset.reveal !== 'ready') root.classList.remove('has-reveal');
+        }, 3000);
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{ui.skip}</a>
+
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="#top">
+          <img src={iconImg.src} width="32" height="32" alt="" />
+          <span>Izuki JS</span>
+        </a>
+
+        <nav class="nav" aria-label={isZh ? '主导航' : 'Primary'}>
+          {c.nav.map((item) => <a href={item.href}>{item.label}</a>)}
+        </nav>
+
+        <div class="header-actions">
+          <details class="nav-menu">
+            <summary aria-label={ui.menu} title={ui.menu}>
+              <svg class="ic-menu" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 7h16"></path>
+                <path d="M4 12h16"></path>
+                <path d="M4 17h16"></path>
+              </svg>
+              <svg class="ic-close" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m6 6 12 12"></path>
+                <path d="M18 6 6 18"></path>
+              </svg>
+            </summary>
+            <nav class="nav-menu-panel" aria-label={isZh ? '主导航' : 'Primary'}>
+              {c.nav.map((item) => <a href={item.href}>{item.label}</a>)}
+            </nav>
+          </details>
+          <a
+            class="lang-switch"
+            href={c.langSwitch.href}
+            data-base={c.langSwitch.href}
+            hreflang={c.langSwitch.hreflang}
+            lang={c.langSwitch.hreflang}
+            aria-label={c.langSwitch.label}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS.globe} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            <span class="lang-switch-full">{c.langSwitch.label}</span>
+            <span class="lang-switch-short" aria-hidden="true">{ui.langShort}</span>
+          </a>
+          <a class="btn btn-primary btn-sm" href={universal.url} aria-label={c.navCta}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS.download} />
+            <span>{c.navCta}</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ============ Hero ============ -->
+      <section class="hero" id="top">
+        <div class="wrap">
+          <div class="hero-grid">
+            <div class="hero-copy">
+              <p class="hero-eyebrow"><span class="dot"></span>{c.hero.eyebrow}</p>
+              <h1>
+                {c.hero.titleLines.map((line, i) => (
+                  <span class="line" style={`--i:${i}`}
+                    >{line.map((part) => (part.hi ? <span class="hi">{part.text}</span> : part.text))}</span
+                  >
+                ))}
+              </h1>
+              <p class="hero-lead">{c.hero.lead}</p>
+
+              <div class="hero-cta">
+                <a class="btn btn-primary" href={universal.url}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS.download} />
+                  {c.hero.download}
+                </a>
+                <a class="btn btn-ghost" href={LINKS.repo} target="_blank" rel="noopener noreferrer">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS.github} />
+                  {c.hero.github}
+                </a>
+              </div>
+
+              <p class="hero-download-note">
+                <span>
+                  {verifiedVersion && (
+                    <>
+                      <strong>v{verifiedVersion}</strong>
+                      {' · '}
+                    </>
+                  )}
+                  {universalSize && (
+                    <>
+                      {universalSize}
+                      {' · '}
+                    </>
+                  )}
+                  {c.hero.universalNote}
+                </span>
+                <code>{c.hero.universalName}</code>
+              </p>
+
+              <div class="hero-backends">
+                <span class="hero-backends-label">{c.hero.backendsLabel}</span>
+                <ul>
+                  {backendNames.map((name) => <li>{name}</li>)}
+                </ul>
+              </div>
+            </div>
+
+            <div class="hero-visual">
+              <div class="hero-glow" aria-hidden="true"></div>
+              <HeroPhone ui={c.demo.script.ui} label={c.hero.phoneLabel} />
+              <span class="hero-badge" aria-hidden="true"><i></i>{ui.heroBadge}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Interactive demo ============ -->
+      <DemoSection lang={lang} demo={c.demo} />
+
+      <!-- ============ Quick start ============ -->
+      <section class="section start-section" id="start">
+        <div class="wrap">
+          <div class="section-head" data-reveal="head">
+            <p class="kicker">{c.quickStart.kicker}</p>
+            <h2>{c.quickStart.title}</h2>
+            <p>{c.quickStart.sub}</p>
+          </div>
+
+          <ul class="start-facts">
+            {c.quickStart.facts.map((fact, i) => (
+              <li data-reveal style={`--i:${i}`}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS.check} />
+                {fact}
+              </li>
+            ))}
+          </ul>
+
+          <div class="start-grid">
+            <ol class="steps">
+              {c.quickStart.steps.map((step, i) => (
+                <li class="step" data-reveal style={`--i:${i}`}>
+                  <span class="step-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                  <div>
+                    <h3>{step.title}</h3>
+                    <p>{step.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <aside class="download-card" data-reveal style="--i:1">
+              <h3>{c.quickStart.downloadTitle}</h3>
+              <p>{c.quickStart.downloadSub}</p>
+              <ul class="asset-list">
+                {c.quickStart.assets.map((a) => {
+                  const asset = assetByName.get(a.name);
+                  const url = asset?.url ?? `${LINKS.releases}/latest/download/${a.name}`;
+                  const size = formatSize(asset?.size);
+                  return (
+                    <li>
+                      <a class={`asset${a.primary ? ' primary' : ''}`} href={url}>
+                        <span class="asset-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" set:html={a.primary ? ICONS.download : ICONS.code} />
+                        </span>
+                        <span class="asset-text">
+                          <strong>{a.label}</strong>
+                          <span>{a.note}</span>
+                        </span>
+                        {size && <span class="asset-size">{size}</span>}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p class="install-note">{c.quickStart.installNote}</p>
+            </aside>
+          </div>
+
+          <aside class="boundary-note" id="safety" aria-labelledby="safety-title" data-reveal>
+            <div class="boundary-head">
+              <span class="boundary-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" set:html={ICONS.shield} />
+              </span>
+              <h3 id="safety-title">{c.disclaimer.title}</h3>
+            </div>
+            <div class="boundary-body">
+              {c.disclaimer.paragraphs.map((p) => <p>{p}</p>)}
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ Use cases ============ -->
+      <section class="section use-section" id="use-cases">
+        <div class="wrap">
+          <div class="section-head" data-reveal="head">
+            <p class="kicker">{c.useCases.kicker}</p>
+            <h2>{c.useCases.title}</h2>
+            <p>{c.useCases.sub}</p>
+          </div>
+
+          <div class="use-grid">
+            {c.useCases.items.map((item, i) => (
+              <article class="use-card" data-reveal style={`--i:${i}`}>
+                <div class="use-top">
+                  <span class="use-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" set:html={ICONS[item.icon]} />
+                  </span>
+                  <span class="use-tag">{item.tag}</span>
+                </div>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
+                <ul class="use-bullets">
+                  {item.bullets.map((bullet) => <li>{bullet}</li>)}
+                </ul>
+                <a class="use-link" href={item.href}>
+                  {item.linkLabel}
+                  <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS.arrow} />
+                </a>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Advanced ============ -->
+      <section class="section advanced-section" id="advanced">
+        <div class="wrap">
+          <div class="section-head" data-reveal="head">
+            <p class="kicker">{c.advanced.kicker}</p>
+            <h2>{c.advanced.title}</h2>
+            <p>{c.advanced.sub}</p>
+          </div>
+
+          <div class="features-grid" data-reveal>
+            {c.features.items.map((f: { icon: FeatureIcon; title: string; text: string }, i) => (
+              <article class="feature" style={`--i:${i}`}>
+                <div class="feature-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" set:html={ICONS[f.icon]} />
+                </div>
+                <h3>{f.title}</h3>
+                <p>{f.text}</p>
+              </article>
+            ))}
+          </div>
+
+          <p class="more-row" data-reveal>
+            <strong>{c.features.moreTitle}</strong>
+            {c.features.more.map((m) => <span>{m}</span>)}
+          </p>
+
+          <div class="detail-tabs" data-reveal>
+            <!-- 锚点放在 Tab 栏上方：从任意位置跳转 #scripts / #modes 时，Tab 栏一起进入视口 -->
+            <span id="scripts" class="detail-anchor" aria-hidden="true"></span>
+            <span id="modes" class="detail-anchor" aria-hidden="true"></span>
+            <div class="detail-tablist" role="tablist" aria-label={ui.detailTabs}>
+              <button
+                type="button"
+                class="detail-tab is-active"
+                role="tab"
+                id="detail-tab-scripts"
+                aria-selected="true"
+                aria-controls="detail-panel-scripts"
+                data-detail-tab="scripts"
+              >
+                <span class="idx" aria-hidden="true">01</span>
+                {ui.tabScripts}
+              </button>
+              <button
+                type="button"
+                class="detail-tab"
+                role="tab"
+                id="detail-tab-modes"
+                aria-selected="false"
+                aria-controls="detail-panel-modes"
+                data-detail-tab="modes"
+                tabindex="-1"
+              >
+                <span class="idx" aria-hidden="true">02</span>
+                {ui.tabModes}
+              </button>
+            </div>
+
+            <!-- 脚本示例 -->
+            <section class="detail-panel" id="detail-panel-scripts" role="tabpanel" aria-labelledby="detail-tab-scripts" data-detail-panel="scripts">
+              <div class="detail-panel-head">
+                <p class="detail-kicker">{c.scripts.kicker}</p>
+                <h3>{c.scripts.title}</h3>
+                <p class="detail-intro">{c.scripts.sub}</p>
+              </div>
+
+              <div class="code-card script-card">
+                <div class="code-card-head">
+                  <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="code-file" data-code-file>{firstExample.file}</span>
+                  <div class="code-example-tabs" role="tablist" aria-label={ui.examplesLabel}>
+                    {c.scripts.examples.map((ex, i) => (
+                      <button
+                        type="button"
+                        class="code-example-tab"
+                        role="tab"
+                        aria-selected={i === 0 ? 'true' : 'false'}
+                        tabindex={i === 0 ? undefined : -1}
+                        data-code-example={i}
+                        data-file={ex.file}
+                      >
+                        {ex.title}
+                      </button>
+                    ))}
+                  </div>
+                  <button class="copy-btn" type="button" data-copied={ui.copied} data-failed={ui.failed}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS.copy} />
+                    <span aria-live="polite">{ui.copy}</span>
+                  </button>
+                </div>
+                {c.scripts.examples.map((ex, i) => (
+                  <pre class="code-block" data-code-panel={i} tabindex="0" aria-label={ex.file} hidden={i !== 0}><code set:html={renderCode(ex.code)} /></pre>
+                ))}
+              </div>
+
+              <div class="scripts-links">
+                <a class="link-arrow" href={`${LINKS.docsBlob}/SCRIPT_API.md`} target="_blank" rel="noopener noreferrer">
+                  {c.scripts.link}
+                  <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS.arrow} />
+                </a>
+                <a class="link-arrow" href={`${LINKS.docsBlob}/LEGACY_COMPAT.md`} target="_blank" rel="noopener noreferrer">
+                  {c.scripts.link2}
+                  <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS.arrow} />
+                </a>
+              </div>
+            </section>
+
+            <!-- 控制模式矩阵 -->
+            <section class="detail-panel" id="detail-panel-modes" role="tabpanel" aria-labelledby="detail-tab-modes" data-detail-panel="modes" hidden>
+              <div class="detail-panel-head">
+                <p class="detail-kicker">{c.matrix.kicker}</p>
+                <h3>{c.matrix.title}</h3>
+                <p class="detail-intro">{c.matrix.sub}</p>
+              </div>
+
+              <div class="matrix-wrap">
+                <p class="matrix-hint">{ui.swipe}</p>
+                <div class="matrix-scroll">
+                  <table class="matrix">
+                    <thead>
+                      <tr>
+                        <th scope="col">{c.matrix.capabilityCol}</th>
+                        {c.matrix.headers.map((h) => <th scope="col">{h}</th>)}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {c.matrix.rows.map((row) => (
+                        <tr>
+                          <th scope="row">{row.name}</th>
+                          {row.cells.map((cell: MatrixCell) => (
+                            <td>
+                              {cell === 'yes' && (
+                                <span class="cell yes" title={c.matrix.cellLabels[cell]}>
+                                  <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS.check} />
+                                  <span class="sr-only">{c.matrix.cellLabels[cell]}</span>
+                                </span>
+                              )}
+                              {cell === 'no' && (
+                                <span class="cell no" title={c.matrix.cellLabels[cell]}>
+                                  <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS.cross} />
+                                  <span class="sr-only">{c.matrix.cellLabels[cell]}</span>
+                                </span>
+                              )}
+                              {cell !== 'yes' && cell !== 'no' && (
+                                <span class={`cell tag ${cell}`}>{c.matrix.cellLabels[cell]}</span>
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="matrix-foot">
+                  <ul class="matrix-notes">
+                    {c.matrix.notes.map((n) => <li>{n}</li>)}
+                  </ul>
+                  <p class="matrix-foot-link">
+                    <a class="link-arrow" href={`${LINKS.docsBlob}/CONTROL_MODES.md`} target="_blank" rel="noopener noreferrer">
+                      {c.matrix.link}
+                      <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS.arrow} />
+                    </a>
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Docs ============ -->
+      <section class="section docs-section" id="docs">
+        <div class="wrap">
+          <div class="section-head" data-reveal="head">
+            <p class="kicker">{c.docs.kicker}</p>
+            <h2>{c.docs.title}</h2>
+            <p>{c.docs.sub}</p>
+          </div>
+
+          <p class="docs-notice" data-reveal>
+            <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS.info} />
+            <span>{c.docs.notice}</span>
+          </p>
+
+          <div class="docs-grid" id="docs-grid">
+            {c.docs.groups.map((group, gi) => (
+              <div class="doc-group" data-reveal style={`--i:${gi}`}>
+                <h3>{group.title}</h3>
+                <ul>
+                  {group.items.map((item, idx) => {
+                    // 展开其余文档时按「新增条目」的顺序依次淡入
+                    const extraIdx = item.core
+                      ? 0
+                      : group.items.slice(0, idx).filter((it) => !it.core).length;
+                    return (
+                      <li
+                        hidden={!item.core}
+                        data-doc-extra={item.core ? undefined : ''}
+                        style={item.core ? undefined : `--i:${Math.min(extraIdx, 8)}`}
+                      >
+                        <a class="doc-link" href={docHref(item.href)} target="_blank" rel="noopener noreferrer">
+                          <code>{item.name}</code>
+                          <span>{item.desc}</span>
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          {extraDocs > 0 && (
+            <div class="docs-more" data-reveal>
+              <button
+                type="button"
+                class="docs-toggle"
+                data-docs-toggle
+                data-more-label={docsMoreLabel}
+                data-less-label={ui.docsLess}
+                aria-expanded="false"
+                aria-controls="docs-grid"
+              >
+                <span data-docs-toggle-label>{docsMoreLabel}</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS.chevron} />
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+    </main>
+
+    <!-- ============ Footer ============ -->
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="footer-top" data-reveal>
+          <div class="footer-brand">
+            <img src={iconImg.src} width="36" height="36" alt="" />
+            <div>
+              <strong>Izuki JS — {c.brand.tagline}</strong>
+              <p>{c.footer.tech}</p>
+            </div>
+          </div>
+          <div class="footer-links">
+            {c.footer.links.map((l) => (
+              <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
+            ))}
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>{c.footer.license}</span>
+          <span>
+            <a href={LINKS.license} target="_blank" rel="noopener noreferrer">GPL-3.0</a>
+            {' · '}
+            <a href={LINKS.changelog} target="_blank" rel="noopener noreferrer">Changelog</a>
+            {' · '}
+            <a href={LINKS.contributing} target="_blank" rel="noopener noreferrer">Contributing</a>
+          </span>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      // 复制按钮：只复制当前可见示例的代码；连续点击时重置计时
+      document.querySelectorAll<HTMLButtonElement>('.copy-btn').forEach((btn) => {
+        const label = btn.querySelector('span');
+        const original = label?.textContent ?? '';
+        const copied = btn.dataset.copied ?? 'Copied';
+        const failed = btn.dataset.failed ?? 'Failed';
+        let resetTimer = 0;
+        btn.addEventListener('click', async () => {
+          const card = btn.closest('.script-card');
+          const panel = card?.querySelector<HTMLPreElement>('[data-code-panel]:not([hidden])');
+          const code =
+            Array.from(panel?.querySelectorAll('.lc') ?? [])
+              .map((el) => el.textContent ?? '')
+              .join('\n') || panel?.textContent || '';
+          let next = copied;
+          try {
+            await navigator.clipboard.writeText(code);
+          } catch {
+            next = failed;
+          }
+          if (label) label.textContent = next;
+          window.clearTimeout(resetTimer);
+          resetTimer = window.setTimeout(() => {
+            if (label) label.textContent = original;
+          }, 1600);
+        });
+      });
+
+      // 脚本示例切换（文件名标签 + 代码面板）
+      document.querySelectorAll<HTMLElement>('.script-card').forEach((card) => {
+        const tabs = Array.from(card.querySelectorAll<HTMLButtonElement>('[data-code-example]'));
+        const panels = Array.from(card.querySelectorAll<HTMLPreElement>('[data-code-panel]'));
+        const fileEl = card.querySelector<HTMLElement>('[data-code-file]');
+        const select = (idx: number, focus = false) => {
+          tabs.forEach((t, i) => {
+            const on = i === idx;
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+            t.tabIndex = on ? 0 : -1;
+            if (on) {
+              if (fileEl && t.dataset.file) fileEl.textContent = t.dataset.file;
+              if (focus) t.focus();
+            }
+          });
+          panels.forEach((p, i) => {
+            p.hidden = i !== idx;
+          });
+        };
+        tabs.forEach((tab, i) => {
+          tab.addEventListener('click', () => select(i));
+          tab.addEventListener('keydown', (event) => {
+            if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+            event.preventDefault();
+            const next = (i + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+            select(next, true);
+          });
+        });
+      });
+
+      // 进阶细节 Tab：脚本示例 / 控制模式矩阵；支持 #scripts、#modes 直达
+      const detailTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-detail-tab]'));
+      const detailPanels = Array.from(document.querySelectorAll<HTMLElement>('[data-detail-panel]'));
+      const activateDetail = (name: string, focus = false) => {
+        detailTabs.forEach((t) => {
+          const on = t.dataset.detailTab === name;
+          t.classList.toggle('is-active', on);
+          t.setAttribute('aria-selected', on ? 'true' : 'false');
+          t.tabIndex = on ? 0 : -1;
+          if (on && focus) t.focus();
+        });
+        detailPanels.forEach((p) => {
+          p.hidden = p.dataset.detailPanel !== name;
+        });
+      };
+      if (detailTabs.length) {
+        detailTabs.forEach((tab, i) => {
+          tab.addEventListener('click', () => {
+            const name = tab.dataset.detailTab ?? '';
+            activateDetail(name);
+            if (name) history.replaceState(null, '', `#${name}`);
+          });
+          tab.addEventListener('keydown', (event) => {
+            const keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
+            if (!keys.includes(event.key)) return;
+            event.preventDefault();
+            let next = i;
+            if (event.key === 'ArrowRight') next = (i + 1) % detailTabs.length;
+            else if (event.key === 'ArrowLeft') next = (i - 1 + detailTabs.length) % detailTabs.length;
+            else if (event.key === 'Home') next = 0;
+            else next = detailTabs.length - 1;
+            activateDetail(detailTabs[next].dataset.detailTab ?? '', true);
+          });
+        });
+
+        // #scripts / #modes 锚点在 Tab 栏上方，浏览器原生滚动就会把 Tab 栏一起带进视口
+        const openDetailFromHash = () => {
+          const id = window.location.hash.slice(1);
+          if (id === 'scripts' || id === 'modes') activateDetail(id);
+        };
+        openDetailFromHash();
+        window.addEventListener('hashchange', openDetailFromHash);
+      }
+
+      // 文档区：默认只露核心文档，其余按需展开
+      const docsToggle = document.querySelector<HTMLButtonElement>('[data-docs-toggle]');
+      if (docsToggle) {
+        const extras = Array.from(document.querySelectorAll<HTMLElement>('[data-doc-extra]'));
+        const toggleLabel = docsToggle.querySelector<HTMLElement>('[data-docs-toggle-label]');
+        docsToggle.addEventListener('click', () => {
+          const expand = docsToggle.getAttribute('aria-expanded') !== 'true';
+          extras.forEach((el) => {
+            el.hidden = !expand;
+          });
+          docsToggle.setAttribute('aria-expanded', expand ? 'true' : 'false');
+          if (toggleLabel) {
+            toggleLabel.textContent =
+              (expand ? docsToggle.dataset.lessLabel : docsToggle.dataset.moreLabel) ?? '';
+          }
+        });
+      }
+
+      // 语言切换保留当前锚点（如 /#demo → /en/#demo）
+      const langLink = document.querySelector<HTMLAnchorElement>('.lang-switch');
+      if (langLink) {
+        const base = langLink.dataset.base ?? langLink.getAttribute('href') ?? '/';
+        const syncLangHref = () => {
+          langLink.setAttribute('href', base + window.location.hash);
+        };
+        syncLangHref();
+        window.addEventListener('hashchange', syncLangHref);
+      }
+
+      // 移动端导航菜单：点击链接 / 外部区域或按 Esc 后收起
+      const navMenu = document.querySelector<HTMLDetailsElement>('.nav-menu');
+      if (navMenu) {
+        navMenu.addEventListener('click', (event) => {
+          if ((event.target as HTMLElement).closest('a')) navMenu.open = false;
+        });
+        document.addEventListener('click', (event) => {
+          if (navMenu.open && !navMenu.contains(event.target as Node)) navMenu.open = false;
+        });
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && navMenu.open) {
+            navMenu.open = false;
+            navMenu.querySelector('summary')?.focus();
+          }
+        });
+      }
+
+      // 顶栏滚动状态
+      const header = document.querySelector('.site-header');
+      const onScroll = () => header?.classList.toggle('is-scrolled', window.scrollY > 8);
+      onScroll();
+      window.addEventListener('scroll', onScroll, { passive: true });
+
+      // 滚动进入动画：<head> 内联脚本已加 has-reveal 时才接管；每个元素只触发一次，不重播
+      const revealRoot = document.documentElement;
+      const revealEls = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
+      if (revealRoot.classList.contains('has-reveal') && revealEls.length) {
+        revealRoot.dataset.reveal = 'ready';
+        if ('IntersectionObserver' in window) {
+          const revealObserver = new IntersectionObserver(
+            (entries) => {
+              entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                entry.target.classList.add('is-in');
+                revealObserver.unobserve(entry.target);
+              });
+            },
+            // 阈值放低：演示区外壳等很高的容器在矮视口里也能顺利触发
+            { threshold: 0.08, rootMargin: '0px 0px -6% 0px' },
+          );
+          revealEls.forEach((el) => revealObserver.observe(el));
+        } else {
+          revealEls.forEach((el) => el.classList.add('is-in'));
+        }
+      }
+    </script>
+  </body>
+</html>

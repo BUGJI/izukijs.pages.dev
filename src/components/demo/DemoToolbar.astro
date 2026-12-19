@@ -1,0 +1,105 @@
+---
+/**
+ * 演示区顶部的字幕 + 播放控制 + 步骤进度段。
+ * 所有步骤字幕都服务端渲染在 DOM 中，JS 只负责切换 hidden 与按钮状态（无 JS 时显示第 0 步）。
+ */
+import type { DemoControlLabels } from '../../scripts/demo/types';
+
+interface Props {
+  labels: DemoControlLabels;
+  controlsLabel: string;
+  stepLabel: string;
+  captions: Array<{ title: string; desc: string }>;
+  current?: number;
+}
+const { labels, controlsLabel, stepLabel, captions, current = 0 } = Astro.props;
+const pad = (n: number) => String(n).padStart(2, '0');
+const total = pad(captions.length);
+---
+
+<div class="demo-toolbar">
+  <div class="demo-caption" aria-live="polite">
+    {
+      captions.map((cap, i) => (
+        <div class="demo-caption-item" data-caption-step={i} hidden={i !== current}>
+          <span class="demo-step-count">
+            <span class="sr-only">{stepLabel} </span>
+            {pad(i + 1)} / {total}
+          </span>
+          <div class="demo-caption-text">
+            <strong>{cap.title}</strong>
+            <p>{cap.desc}</p>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+
+  <div class="demo-controls" role="group" aria-label={controlsLabel}>
+    <button
+      type="button"
+      class="demo-ctl"
+      data-action="prev"
+      aria-label={labels.prev}
+      title={labels.prev}
+      disabled={current <= 0}
+    >
+      <svg viewBox="0 0 24 24" class="ic" aria-hidden="true">
+        <path d="m14.5 6-6 6 6 6"></path>
+      </svg>
+    </button>
+
+    <button
+      type="button"
+      class="demo-ctl demo-ctl-play"
+      data-action="play"
+      aria-label={labels.play}
+      title={labels.play}
+    >
+      <svg viewBox="0 0 24 24" class="ic ic-play" aria-hidden="true">
+        <path d="M8 5.4v13.2L19 12 8 5.4Z" fill="currentColor" stroke="none"></path>
+      </svg>
+      <svg viewBox="0 0 24 24" class="ic ic-pause" aria-hidden="true">
+        <rect x="7" y="5.5" width="3.6" height="13" rx="1" fill="currentColor" stroke="none"></rect>
+        <rect x="13.4" y="5.5" width="3.6" height="13" rx="1" fill="currentColor" stroke="none"></rect>
+      </svg>
+      <svg viewBox="0 0 24 24" class="ic ic-replay" aria-hidden="true">
+        <path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"></path>
+        <path d="M4.5 4.5v4h4"></path>
+      </svg>
+      <span class="sr-only btn-sr">{labels.play}</span>
+    </button>
+
+    <button
+      type="button"
+      class="demo-ctl"
+      data-action="next"
+      aria-label={labels.next}
+      title={labels.next}
+    >
+      <svg viewBox="0 0 24 24" class="ic" aria-hidden="true">
+        <path d="m9.5 6 6 6-6 6"></path>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<div class="demo-progress" role="group" aria-label={stepLabel}>
+  {
+    captions.map((cap, i) => (
+      <button
+        type="button"
+        class:list={[
+          'demo-progress-seg',
+          { 'is-done': i < current, 'is-active': i === current },
+        ]}
+        data-progress-step={i}
+        aria-label={`${stepLabel} ${i + 1}: ${cap.title}`}
+        aria-current={i === current ? 'step' : undefined}
+        title={cap.title}
+      >
+        <i aria-hidden="true" />
+      </button>
+    ))
+  }
+</div>

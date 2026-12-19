@@ -1,0 +1,115 @@
+---
+/**
+ * 交互演示区：两个 Tab（脚本运行 / Agent × MCP）。
+ * 面板内容全部服务端渲染，客户端脚本见 src/scripts/demo/index.ts。
+ */
+import type { Lang } from '../../content';
+import { LINKS } from '../../content';
+import type { DemoContent } from '../../scripts/demo/types';
+import '../../styles/demo.css';
+import ScriptDemo from './ScriptDemo.astro';
+import McpDemo from './McpDemo.astro';
+
+interface Props {
+  lang: Lang;
+  demo: DemoContent;
+}
+const { lang, demo } = Astro.props;
+const uid = `demo-${lang}`;
+const scriptPanelId = `${uid}-script-panel`;
+const mcpPanelId = `${uid}-mcp-panel`;
+const arrow = '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>';
+---
+
+<section class="section demo-section" id="demo">
+  <span id="demo-script" class="demo-anchor" aria-hidden="true"></span>
+  <span id="demo-mcp" class="demo-anchor" aria-hidden="true"></span>
+  <div class="wrap">
+    <div class="section-head" data-reveal="head">
+      <p class="kicker">{demo.kicker}</p>
+      <h2>{demo.title}</h2>
+      <p>{demo.sub}</p>
+    </div>
+
+    <div class="demo-shell" data-demo-shell data-lang={lang} data-reveal>
+      <div class="demo-tabbar">
+        <div class="demo-tabs" role="tablist" aria-label={demo.common.tabsLabel}>
+          <button
+            type="button"
+            class="demo-tab is-active"
+            id={`${uid}-script-tab`}
+            role="tab"
+            aria-selected="true"
+            aria-controls={scriptPanelId}
+            data-tab="script"
+          >
+            <span class="demo-tab-idx" aria-hidden="true">01</span>
+            <span>{demo.tabs.script}</span>
+          </button>
+          <button
+            type="button"
+            class="demo-tab"
+            id={`${uid}-mcp-tab`}
+            role="tab"
+            aria-selected="false"
+            aria-controls={mcpPanelId}
+            data-tab="mcp"
+            tabindex="-1"
+          >
+            <span class="demo-tab-idx" aria-hidden="true">02</span>
+            <span>{demo.tabs.mcp}</span>
+          </button>
+        </div>
+        <span class="demo-sim-badge">
+          <i aria-hidden="true"></i>
+          {demo.common.simBadge}
+        </span>
+      </div>
+
+      <noscript>
+        <p class="demo-noscript">{demo.noscript}</p>
+      </noscript>
+
+      <ScriptDemo content={demo} id={`${uid}-script`} />
+      <McpDemo content={demo} id={`${uid}-mcp`} />
+
+      <div class="demo-footnote">
+        <p>{demo.footnote}</p>
+        <div class="demo-footnote-links">
+          <a
+            class="link-arrow"
+            href={`${LINKS.docsBlob}/CONTROL_MODES.md`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {demo.links.modes}
+            <svg viewBox="0 0 24 24" aria-hidden="true" set:html={arrow} />
+          </a>
+          <a
+            class="link-arrow"
+            href={`${LINKS.docsBlob}/MCP.md`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {demo.links.mcp}
+            <svg viewBox="0 0 24 24" aria-hidden="true" set:html={arrow} />
+          </a>
+          <a
+            class="link-arrow"
+            href={`${LINKS.docsBlob}/SCRIPT_API.md`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {demo.links.scriptApi}
+            <svg viewBox="0 0 24 24" aria-hidden="true" set:html={arrow} />
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initDemos } from '../../scripts/demo/index';
+  initDemos();
+</script>

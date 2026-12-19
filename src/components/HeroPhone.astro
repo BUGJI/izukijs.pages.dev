@@ -1,0 +1,98 @@
+---
+/**
+ * 首屏演示手机：纯 CSS 循环动画，不依赖图片与 JS。
+ * 流程：待办列表 → 点击「新建待办」→ 输入标题 → 点击「保存」→ 列表出现新待办。
+ * 文案复用交互演示里的待办应用字段（中英文各自本地化）。
+ * prefers-reduced-motion 下停在「新待办已出现」的最终状态。
+ */
+import type { DemoContent } from '../scripts/demo/types';
+
+interface Props {
+  ui: DemoContent['script']['ui'];
+  label: string;
+}
+const { ui, label } = Astro.props;
+const chars = Array.from(ui.taskText);
+---
+
+<div class="phone hero-phone" role="img" aria-label={label}>
+  <div class="phone-screen hero-screen">
+    <div class="hero-status" aria-hidden="true">
+      <span>09:41</span>
+      <span class="hero-status-icons">
+        <svg viewBox="0 0 16 12"><rect x="0" y="8" width="2.4" height="4" rx=".6"></rect><rect x="4.2" y="5.5" width="2.4" height="6.5" rx=".6"></rect><rect x="8.4" y="3" width="2.4" height="9" rx=".6"></rect><rect x="12.6" y=".5" width="2.4" height="11.5" rx=".6"></rect></svg>
+        <svg viewBox="0 0 24 12" class="ic-bat"><rect x=".8" y="1.2" width="19.4" height="9.6" rx="2.4"></rect><rect x="2.8" y="3.2" width="14" height="5.6" rx="1.2" class="fill"></rect><path d="M21.8 4.4v3.2"></path></svg>
+      </span>
+    </div>
+
+    <!-- 待办列表 -->
+    <div class="hero-app hero-list" aria-hidden="true">
+      <div class="hero-head">
+        <div>
+          <h4 class="hero-h1">{ui.listTitle}</h4>
+          <p class="hero-sub">{ui.listSub}</p>
+        </div>
+        <span class="hero-ava">A</span>
+      </div>
+
+      <div class="hero-chips">
+        <span class="is-on">{ui.chipAll}</span>
+        <span>{ui.chipToday}</span>
+      </div>
+
+      <ul class="hero-items">
+        <li class="hero-item hero-item-new">
+          <span class="hero-check"></span>
+          <span class="hero-item-text">{ui.taskText}</span>
+          <span class="hero-tag is-new">{ui.itemNewTag}</span>
+        </li>
+        <li class="hero-item">
+          <span class="hero-check"></span>
+          <span class="hero-item-text">{ui.itemMilk}</span>
+          <span class="hero-tag">{ui.itemMilkTag}</span>
+        </li>
+        <li class="hero-item is-done">
+          <span class="hero-check">
+            <svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"></path></svg>
+          </span>
+          <span class="hero-item-text">{ui.itemMail}</span>
+          <span class="hero-tag">{ui.itemMailTag}</span>
+        </li>
+      </ul>
+
+      <div class="hero-fab">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        <span>{ui.fab}</span>
+        <i class="hero-tap"></i>
+      </div>
+    </div>
+
+    <!-- 新建待办（从底部滑入） -->
+    <div class="hero-app hero-edit" aria-hidden="true">
+      <div class="hero-edit-head">
+        <span class="hero-back">
+          <svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"></path></svg>
+        </span>
+        <h4 class="hero-h2">{ui.editTitle}</h4>
+        <span class="hero-save">
+          {ui.save}
+          <i class="hero-tap"></i>
+        </span>
+      </div>
+      <span class="hero-label">{ui.fieldLabel}</span>
+      <div class="hero-field">
+        <span class="hero-field-value"
+          >{chars.map((ch, i) => (
+            <span class="ch" style={`--i:${i}`}>{ch === ' ' ? '\u00A0' : ch}</span>
+          ))}<i class="hero-caret"></i
+        ></span>
+      </div>
+      <div class="hero-meta">
+        <i></i>
+        <span></span>
+      </div>
+    </div>
+
+    <span class="hero-gesture" aria-hidden="true"></span>
+  </div>
+</div>

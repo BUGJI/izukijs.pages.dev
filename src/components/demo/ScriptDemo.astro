@@ -1,0 +1,273 @@
+---
+/**
+ * 演示一：脚本运行 + 始终可见的控制后端开关。
+ * 脚本只依赖「读屏」和「操控」两类能力；六个后端默认全部开启，
+ * 用户可以逐个关闭，观察同类后端如何顶上，以及能力缺失时的暂停提示。
+ * 初始 HTML 渲染第 0 步完成后的状态（手机已在待办列表、第 1 步代码高亮），
+ * 无 JS 时仍然可读；启用 JS 后由 script-demo.ts 接管播放与开关联动。
+ */
+import type { DemoContent } from '../../scripts/demo/types';
+import { CAP_PROVIDES, DEFAULT_CAPS } from '../../scripts/demo/capabilities';
+import { SCRIPT_STEPS, scriptStateAt } from '../../scripts/demo/scenario';
+import PhoneShell from './PhoneShell.astro';
+import HomeScreen from './HomeScreen.astro';
+import DemoToolbar from './DemoToolbar.astro';
+
+interface Props {
+  content: DemoContent;
+  id?: string;
+}
+const { content, id = 'demo-script' } = Astro.props;
+const demo = content;
+const common = demo.common;
+const s = demo.script;
+
+const state0 = scriptStateAt(0);
+const active0 = new Set(SCRIPT_STEPS[0].lines);
+const done0 = new Set<number>();
+
+const esc = (str: string) =>
+  str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// 极简语法着色：注释 / 字符串 / 关键字 / 数字 / 常用 API 调用
+const HL_RE =
+  /("(?:[^"\\]|\\.)*")|(\/\/.*$)|(\b(?:var|if|function|return|true|false|null)\b)|(\b\d+\b)|(\b(?:app|ocr|click|input|sleep)\b(?=\s*[.(]))/g;
+
+function highlight(line: string): string {
+  if (!line) return '\u00A0';
+  let out = '';
+  let last = 0;
+  HL_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = HL_RE.exec(line))) {
+    out += esc(line.slice(last, match.index));
+    const cls = match[1]
+      ? 'tok-str'
+      : match[2]
+        ? 'tok-com'
+        : match[3]
+          ? 'tok-kw'
+          : match[4]
+            ? 'tok-num'
+            : 'tok-fn';
+    out += `<span class="${cls}">${esc(match[0])}</span>`;
+    last = match.index + match[0].length;
+    if (match[0].length === 0) HL_RE.lastIndex++;
+  }
+  out += esc(line.slice(last));
+  return out;
+}
+
+const roleNames = (role: 'read' | 'operate') => s.caps.roles[role];
+
+const i18n = {
+  controls: common.controls,
+  blocked: s.blocked,
+};
+
+const phoneChars = Array.from(s.ui.taskText);
+const idSafe = id;
+---
+
+<div
+  class="demo-panel"
+  id={`${idSafe}-panel`}
+  data-demo="script"
+  role="tabpanel"
+  aria-labelledby={`${idSafe}-tab`}
+  data-index="0"
+  data-playing="false"
+  data-blocked="false"
+  data-last="false"
+  data-i18n={JSON.stringify(i18n)}
+>
+  <DemoToolbar
+    labels={common.controls}
+    controlsLabel={common.controlsLabel}
+    stepLabel={common.stepLabel}
+    captions={s.steps}
+    current={0}
+  />
+
+  <div class="demo-stage script-stage">
+    <div class="script-grid">
+      <!-- ============ 手机 ============ -->
+      <div class="demo-phone-col">
+        <PhoneShell
+          label={s.phoneLabel}
+          attrs={{
+            'data-screen': state0.screen,
+            'data-hl': state0.hl ?? '',
+            'data-added': state0.added ? '1' : '0',
+            'data-typed': state0.typed ? '1' : '0',
+          }}
+        >
+          <HomeScreen date={common.home.date} apps={common.home.apps} />
+
+          <!-- 待办列表 -->
+          <div class="app-screen app-todo-list">
+            <div class="todo-head">
+              <div>
+                <h4 class="app-h1">{s.ui.listTitle}</h4>
+                <p class="app-sub">{s.ui.listSub}</p>
+              </div>
+              <span class="todo-avatar" aria-hidden="true">A</span>
+            </div>
+            <div class="todo-chips">
+              <span class="is-on">{s.ui.chipAll}</span>
+              <span>{s.ui.chipToday}</span>
+            </div>
+            <ul class="todo-items">
+              <li class="todo-item todo-item-new">
+                <span class="todo-check" aria-hidden="true"></span>
+                <span class="todo-text">{s.ui.taskText}</span>
+                <span class="todo-tag is-new">{s.ui.itemNewTag}</span>
+              </li>
+              <li class="todo-item">
+                <span class="todo-check" aria-hidden="true"></span>
+                <span class="todo-text">{s.ui.itemMilk}</span>
+                <span class="todo-tag">{s.ui.itemMilkTag}</span>
+              </li>
+              <li class="todo-item is-done">
+                <span class="todo-check" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"></path></svg>
+                </span>
+                <span class="todo-text">{s.ui.itemMail}</span>
+                <span class="todo-tag">{s.ui.itemMailTag}</span>
+              </li>
+            </ul>
+            <div class="todo-fab">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+              <span>{s.ui.fab}</span>
+              <span class="tap-ring" aria-hidden="true"></span>
+              <span class="hl-box" aria-hidden="true">
+                <span class="hl-tag">{s.ui.hlOcr}</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- 新建待办 -->
+          <div class="app-screen app-todo-edit">
+            <div class="edit-head">
+              <span class="edit-back" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"></path></svg>
+              </span>
+              <h4 class="app-h2">{s.ui.editTitle}</h4>
+              <span class="edit-save">
+                {s.ui.save}
+                <span class="tap-ring" aria-hidden="true"></span>
+              </span>
+            </div>
+            <div class="edit-body">
+              <span class="edit-label">{s.ui.fieldLabel}</span>
+              <div class="edit-field">
+                <span class="edit-placeholder">{s.ui.placeholder}</span>
+                <span class="edit-value type-text" aria-hidden="true"
+                  >{phoneChars.map((ch, i) => (
+                    <span class="ch" style={`--i:${i}`}>{ch === ' ' ? '\u00A0' : ch}</span>
+                  ))}<i class="caret"></i
+                ></span>
+                <span class="tap-ring" aria-hidden="true"></span>
+                <span class="hl-box" aria-hidden="true">
+                  <span class="hl-tag">{s.ui.hlOcr}</span>
+                </span>
+              </div>
+              <div class="edit-meta" aria-hidden="true">
+                <span class="edit-meta-dot"></span>
+                <span class="edit-meta-line"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 扫描 / 截屏帧扫过的视觉层 -->
+          <span class="scan-layer" aria-hidden="true"></span>
+
+          <!-- 步骤被阻断时的占位（文案由 JS 按原因填入，读屏提示用面板内的 live region） -->
+          <div class="blocked-overlay" data-blocked-card hidden aria-hidden="true">
+            <div class="blocked-card">
+              <span class="blocked-ico">
+                <svg viewBox="0 0 24 24">
+                  <rect x="5" y="10.5" width="14" height="9.5" rx="2.5"></rect>
+                  <path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"></path>
+                </svg>
+              </span>
+              <span class="blocked-badge" data-blocked-badge></span>
+              <strong data-blocked-title></strong>
+              <p data-blocked-hint></p>
+            </div>
+          </div>
+        </PhoneShell>
+      </div>
+
+      <!-- ============ 代码编辑器 ============ -->
+      <div class="demo-code-col">
+        <div class="code-card demo-editor">
+          <div class="code-card-head">
+            <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="code-file">{s.editorFile}</span>
+            <span class="code-title">{s.editorTitle}</span>
+          </div>
+          <div class="demo-code-scroll" data-code-scroll>
+            <pre class="demo-code" aria-label={s.editorFile}><code>{
+              s.code.map((line, i) => (
+                <span
+                  class:list={[
+                    'code-line',
+                    { 'is-active': active0.has(i + 1), 'is-done': done0.has(i + 1) },
+                  ]}
+                  data-line={i + 1}
+                >
+                  <span class="code-ln" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                  <span class="code-text" set:html={highlight(line)} />
+                </span>
+              ))
+            }</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 控制后端：桌面端悬浮在代码列右侧，窄屏排在手机与代码之后 ============ -->
+      <section class="demo-card caps-card caps-panel" aria-labelledby={`${idSafe}-caps-title`}>
+        <div class="caps-head">
+          <h3 id={`${idSafe}-caps-title`}>{s.caps.title}</h3>
+        </div>
+
+        <ul class="caps-rows">
+          {
+            s.caps.backends.map((cap) => (
+              <li class="cap-row" data-cap-row={cap} data-enabled="true">
+                <div class="cap-info">
+                  <span class="cap-name" id={`${idSafe}-cap-${cap}`}>
+                    {s.caps.rows[cap].name}
+                  </span>
+                  <span class="cap-tags">
+                    {CAP_PROVIDES[cap].map((role) => (
+                      <span class="cap-tag">{roleNames(role)}</span>
+                    ))}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  class="cap-switch"
+                  role="switch"
+                  aria-checked={DEFAULT_CAPS[cap] ? 'true' : 'false'}
+                  aria-labelledby={`${idSafe}-cap-${cap}`}
+                  data-cap-switch={cap}
+                >
+                  <span class="cap-switch-thumb" />
+                </button>
+              </li>
+            ))
+          }
+        </ul>
+
+        <div class="caps-actions">
+          <button type="button" class="caps-reset" data-caps-reset hidden>{s.caps.resetLabel}</button>
+          <a class="caps-doc-link" href="#modes">{s.caps.linkLabel}</a>
+        </div>
+      </section>
+
+      <p class="sr-only" data-blocked-live aria-live="assertive" />
+    </div>
+  </div>
+</div>
