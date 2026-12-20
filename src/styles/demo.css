@@ -4,6 +4,12 @@
    ============================================================ */
 
 /* ---------- Shell & tabs ---------- */
+/* 外层锚点容器：手机端标题占位与演示区共用 #demo，收起时导航与锚点也不会落空 */
+.demo-block {
+  position: relative;
+  scroll-margin-top: var(--header-h);
+}
+
 .demo-section {
   position: relative;
 }
@@ -15,6 +21,70 @@
   width: 1px;
   height: 1px;
   pointer-events: none;
+  scroll-margin-top: calc(var(--header-h) + 12px);
+}
+
+/* 手机端交互演示的标题占位与展开按钮：桌面端隐藏；无 JS 时同样隐藏，直接显示完整演示区 */
+.demo-launcher {
+  display: none;
+}
+
+.demo-launcher-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-bright);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.demo-launcher-btn:hover {
+  border-color: rgba(61, 220, 132, 0.5);
+  background: rgba(52, 199, 123, 0.16);
+}
+
+.demo-launcher-btn:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 3px;
+}
+
+.demo-launcher-btn[aria-expanded="true"] {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.demo-launcher-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.demo-launcher-btn .chev {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s ease;
+}
+
+.demo-launcher-btn[aria-expanded="true"] .chev {
+  transform: rotate(180deg);
 }
 
 /* 页面本身就是演示区的容器：去掉外层大壳，只留内容卡片 */
@@ -2647,6 +2717,31 @@
 }
 
 @media (max-width: 640px) {
+  /* 手机端默认收起交互演示：JS 可用时先显示轻量标题 + 展开按钮，点开后才显示演示区（无 JS 时保持完整内容可见） */
+  html.js .demo-block {
+    padding: 44px 0;
+  }
+
+  html.js .demo-block .demo-section {
+    padding: 24px 0 0;
+  }
+
+  html.js .demo-launcher {
+    display: block;
+  }
+
+  .demo-launcher .section-head {
+    margin-bottom: 20px;
+  }
+
+  html.js .demo-block .demo-section > .wrap > .section-head {
+    display: none;
+  }
+
+  html.js .demo-block .demo-section:not(.is-mobile-open) {
+    display: none;
+  }
+
   .demo-tabbar {
     padding-bottom: 12px;
   }
@@ -2679,6 +2774,7 @@
   }
 
   .demo-tab {
+    min-height: 44px;
     padding: 8px 11px;
     font-size: 13.5px;
     gap: 6px;
@@ -2708,16 +2804,22 @@
   }
 
   .demo-ctl {
-    height: 40px;
-    min-width: 40px;
+    height: 44px;
+    min-width: 44px;
   }
 
   .demo-ctl-play {
-    min-width: 46px;
+    min-width: 50px;
   }
 
   .demo-progress {
     margin-bottom: 2px;
+  }
+
+  /* 进度条视觉仍是 4px，热区扩大到 44px 高（56px 宽起） */
+  .demo-progress-seg {
+    height: 44px;
+    padding: 20px 0;
   }
 
   .phone.demo-phone {
@@ -2735,6 +2837,41 @@
     overflow-wrap: anywhere;
   }
 
+  /* 触控热区：重置按钮放大到 44px；开关与行内文字链接用伪元素扩到 44px，视觉尺寸不变 */
+  .caps-reset {
+    min-height: 44px;
+    padding: 0 13px;
+  }
+
+  .cap-switch::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+
+  .caps-doc-link,
+  .tool-details summary {
+    position: relative;
+  }
+
+  .caps-doc-link::after,
+  .tool-details summary::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -4px;
+    right: -4px;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+
+  .demo-footnote-links {
+    row-gap: 22px;
+  }
 }
 
 /* ---------- Reduced motion ---------- */

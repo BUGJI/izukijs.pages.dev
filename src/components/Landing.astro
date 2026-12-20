@@ -34,6 +34,11 @@ const coreDocs = c.docs.groups.reduce((n, g) => n + g.items.filter((i) => i.core
 const extraDocs = totalDocs - coreDocs;
 const docsMoreLabel = isZh ? `展开其余 ${extraDocs} 篇文档` : `Show ${extraDocs} more docs`;
 const docsLessLabel = isZh ? '收起文档' : 'Show fewer docs';
+// 手机端默认只露前 4 项能力（发丝网格改为 2 列紧凑卡片），其余按需展开
+const FEATURE_CORE_COUNT = 4;
+const featureExtras = Math.max(0, c.features.items.length - FEATURE_CORE_COUNT);
+const featuresMoreLabel = isZh ? `展开其余 ${featureExtras} 项能力` : `Show ${featureExtras} more capabilities`;
+const featuresLessLabel = isZh ? '收起其余能力' : 'Show fewer capabilities';
 
 const ui = isZh
   ? {
@@ -50,6 +55,8 @@ const ui = isZh
       tabModes: '控制模式矩阵',
       examplesLabel: '脚本示例',
       heroBadge: '脚本自动执行',
+      heroShow: '查看界面演示',
+      heroHide: '收起界面演示',
     }
   : {
       copy: 'Copy',
@@ -65,6 +72,8 @@ const ui = isZh
       tabModes: 'Control matrix',
       examplesLabel: 'Script examples',
       heroBadge: 'Script running',
+      heroShow: 'View UI demo',
+      heroHide: 'Hide UI demo',
     };
 
 const ICONS: Record<string, string> = {
@@ -179,6 +188,8 @@ const jsonLd = {
       // 才先隐藏待入场元素；3 秒内页面脚本未接管（加载或运行失败）就自动放开，避免内容一直不可见。
       (function () {
         var root = document.documentElement;
+        // 标记 JS 可用：手机端要据此默认收起 hero 演示手机与交互演示区（无 JS 时保持完整内容可见）
+        root.classList.add('js');
         if (!('IntersectionObserver' in window)) return;
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         root.classList.add('has-reveal');
@@ -291,9 +302,23 @@ const jsonLd = {
                   {backendNames.map((name) => <li>{name}</li>)}
                 </ul>
               </div>
+
+              <button
+                type="button"
+                class="mobile-toggle"
+                data-mobile-toggle="hero-visual"
+                data-expand-label={ui.heroShow}
+                data-collapse-label={ui.heroHide}
+                aria-expanded="false"
+                aria-controls="hero-visual"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" set:html={'<path d="M8 5.5v13l11-6.5-11-6.5Z"/>'} />
+                <span data-mobile-toggle-label>{ui.heroShow}</span>
+                <svg class="chev" viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS.chevron} />
+              </button>
             </div>
 
-            <div class="hero-visual">
+            <div class="hero-visual" id="hero-visual">
               <div class="hero-glow" aria-hidden="true"></div>
               <HeroPhone ui={c.demo.script.ui} label={c.hero.phoneLabel} />
               <span class="hero-badge" aria-hidden="true"><i></i>{ui.heroBadge}</span>
@@ -420,9 +445,13 @@ const jsonLd = {
             <p>{c.advanced.sub}</p>
           </div>
 
-          <div class="features-grid" data-reveal>
+          <div class="features-grid" id="features-grid" data-reveal>
             {c.features.items.map((f: { icon: FeatureIcon; title: string; text: string }, i) => (
-              <article class="feature" style={`--i:${i}`}>
+              <article
+                class="feature"
+                data-feature-extra={i >= FEATURE_CORE_COUNT ? '' : undefined}
+                style={`--i:${i}`}
+              >
                 <div class="feature-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" set:html={ICONS[f.icon]} />
                 </div>
@@ -431,6 +460,23 @@ const jsonLd = {
               </article>
             ))}
           </div>
+
+          {featureExtras > 0 && (
+            <div class="features-more">
+              <button
+                type="button"
+                class="docs-toggle features-toggle"
+                data-features-toggle
+                data-more-label={featuresMoreLabel}
+                data-less-label={featuresLessLabel}
+                aria-expanded="false"
+                aria-controls="features-grid"
+              >
+                <span data-features-toggle-label>{featuresMoreLabel}</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS.chevron} />
+              </button>
+            </div>
+          )}
 
           <p class="more-row" data-reveal>
             <strong>{c.features.moreTitle}</strong>
@@ -795,6 +841,31 @@ const jsonLd = {
         });
       }
 
+      // 进阶能力：手机端默认只露前 4 项，其余按需展开（桌面端按钮隐藏，8 项始终可见）
+      const featuresToggle = document.querySelector<HTMLButtonElement>('[data-features-toggle]');
+      if (featuresToggle) {
+        const grid = document.getElementById(featuresToggle.getAttribute('aria-controls') ?? '');
+        const toggleLabel = featuresToggle.querySelector<HTMLElement>('[data-features-toggle-label]');
+        featuresToggle.addEventListener('click', () => {
+          const expand = featuresToggle.getAttribute('aria-expanded') !== 'true';
+          grid?.classList.toggle('is-expanded', expand);
+          featuresToggle.setAttribute('aria-expanded', expand ? 'true' : 'false');
+          if (toggleLabel) {
+            toggleLabel.textContent =
+              (expand ? featuresToggle.dataset.lessLabel : featuresToggle.dataset.moreLabel) ?? '';
+          }
+          // 收起时网格变矮，按钮可能跳到视口上方；把它带回视口，避免视线落在下一个区块里
+          if (!expand) {
+            requestAnimationFrame(() => {
+              featuresToggle.scrollIntoView({
+                block: 'center',
+                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+              });
+            });
+          }
+        });
+      }
+
       // 语言切换保留当前锚点（如 /#demo → /en/#demo）
       const langLink = document.querySelector<HTMLAnchorElement>('.lang-switch');
       if (langLink) {
@@ -822,6 +893,42 @@ const jsonLd = {
           }
         });
       }
+
+      // 手机端默认收起 hero 演示手机与交互演示区；点击按钮按需展开。
+      // 通过 #demo / #demo-script / #demo-mcp 直达时自动展开交互演示，避免导航与锚点落空。
+      const mobileToggles = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mobile-toggle]'));
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const setPanelOpen = (btn: HTMLButtonElement, open: boolean, scroll: boolean) => {
+        const panel = document.getElementById(btn.getAttribute('aria-controls') ?? '');
+        if (!panel) return;
+        panel.classList.toggle('is-mobile-open', open);
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        const label = btn.querySelector<HTMLElement>('[data-mobile-toggle-label]');
+        if (label) {
+          label.textContent = (open ? btn.dataset.collapseLabel : btn.dataset.expandLabel) ?? '';
+        }
+        if (!scroll) return;
+        const target = open ? panel : btn;
+        target.scrollIntoView({
+          block: 'start',
+          behavior: reducedMotion.matches ? 'auto' : 'smooth',
+        });
+      };
+      mobileToggles.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const open = btn.getAttribute('aria-expanded') !== 'true';
+          // hero 演示手机展开后比较高，滚到手机本身；交互演示标题就在按钮上方，原地展开即可
+          setPanelOpen(btn, open, btn.dataset.mobileToggle === 'hero-visual');
+        });
+      });
+      const demoPanelToggle = mobileToggles.find((btn) => btn.dataset.mobileToggle === 'demo');
+      const openDemoFromHash = () => {
+        const id = window.location.hash.slice(1);
+        if (!demoPanelToggle || (id !== 'demo' && id !== 'demo-script' && id !== 'demo-mcp')) return;
+        setPanelOpen(demoPanelToggle, true, false);
+      };
+      openDemoFromHash();
+      window.addEventListener('hashchange', openDemoFromHash);
 
       // 顶栏滚动状态
       const header = document.querySelector('.site-header');

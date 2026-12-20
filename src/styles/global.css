@@ -303,7 +303,9 @@ pre {
 }
 
 .nav-menu-panel a {
-  display: block;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   padding: 10px 12px;
   border-radius: 9px;
   color: var(--muted);
@@ -607,6 +609,11 @@ pre {
 
 .hero-backends li {
   white-space: nowrap;
+}
+
+/* 手机端按需展开按钮：桌面隐藏；仅 JS 可用且在手机断点显示（无 JS 时保持完整内容可见） */
+.mobile-toggle {
+  display: none;
 }
 
 /* ---------- Phone mockup (shared by hero & demo) ---------- */
@@ -1634,6 +1641,11 @@ pre {
   overflow: hidden;
 }
 
+/* 手机端能力网格的展开按钮：桌面端与无 JS 时隐藏，8 项全部直接可见 */
+.features-more {
+  display: none;
+}
+
 .feature {
   padding: 24px 22px 26px;
   background: var(--bg-elev-1);
@@ -2510,6 +2522,11 @@ table.matrix tbody tr:hover {
   .has-reveal .features-grid[data-reveal].is-in .feature-icon {
     animation-delay: calc(200ms + var(--i, 0) * 45ms);
   }
+  /* 手机端展开其余能力：新增的 4 项轻量入场 */
+  .features-grid.is-expanded > .feature[data-feature-extra] {
+    animation: panelIn 0.28s var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 15ms);
+  }
 
   /* 交互切换时的轻量入场：hidden 切换会重新触发 CSS 动画 */
   .detail-panel:not([hidden]),
@@ -2616,19 +2633,23 @@ table.matrix tbody tr:hover {
     padding: 0 18px;
   }
   .header-inner {
-    gap: 12px;
-  }
-  .header-actions {
     gap: 8px;
   }
+  .header-actions {
+    gap: 6px;
+  }
+  .brand {
+    min-height: 44px;
+  }
+  /* 手机端压缩区块节奏：上下 44px + 标题下 24px，仍保留清晰分组 */
   .section {
-    padding: 60px 0;
+    padding: 44px 0;
   }
   .section-head {
-    margin-bottom: 32px;
+    margin-bottom: 24px;
   }
   .hero {
-    padding: 44px 0 64px;
+    padding: 36px 0 48px;
   }
   .hero h1 {
     font-size: clamp(32px, 8.8vw, 42px);
@@ -2650,37 +2671,197 @@ table.matrix tbody tr:hover {
   .hero-phone {
     width: min(292px, 84%);
   }
+  /* 手机端默认收起 hero 演示手机：JS 可用时由「查看界面演示」按钮按需展开，无 JS 时保持可见 */
+  html.js .hero-visual:not(.is-mobile-open) {
+    display: none;
+  }
+  .hero-visual,
+  .mobile-toggle {
+    scroll-margin-top: calc(var(--header-h) + 12px);
+  }
+  .mobile-toggle {
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 46px;
+    margin-top: 18px;
+    padding: 11px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+  }
+  html.js .mobile-toggle {
+    display: inline-flex;
+  }
+  html.js .mobile-toggle:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-2);
+  }
+  html.js .mobile-toggle[aria-expanded="true"] {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--accent-bright);
+  }
+  .mobile-toggle svg {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mobile-toggle .chev {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.2s ease;
+  }
+  .mobile-toggle[aria-expanded="true"] .chev {
+    transform: rotate(180deg);
+  }
   .hero-badge {
     left: 2px;
     bottom: 54px;
   }
-  .use-card {
-    padding: 22px 20px;
+  /* 快速开始：压缩步骤、下载卡片与安全提示的垂直留白 */
+  .start-facts {
+    margin: -4px 0 24px;
+    gap: 8px 18px;
   }
-  .features-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .feature {
-    padding: 20px 18px 22px;
+  .start-grid {
+    gap: 26px;
   }
   .step {
-    grid-template-columns: 38px minmax(0, 1fr);
-    gap: 14px;
-    padding: 18px 0;
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px 0;
   }
   .step-num {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     font-size: 12.5px;
   }
+  .step h3 {
+    font-size: 16.5px;
+    margin-bottom: 5px;
+  }
+  .step p {
+    font-size: 14px;
+    line-height: 1.68;
+  }
   .download-card {
-    padding: 22px 16px 18px;
+    padding: 18px 14px 16px;
+  }
+  .download-card > p {
+    margin-bottom: 16px;
+  }
+  .asset-list {
+    margin-bottom: 14px;
+  }
+  .asset {
+    gap: 10px;
+    padding: 11px 12px;
   }
   .boundary-note {
-    padding: 18px 16px 16px;
+    margin-top: 30px;
+    padding: 16px 14px 14px;
+  }
+  .boundary-head {
+    margin-bottom: 8px;
+  }
+  .boundary-body {
+    gap: 6px;
+  }
+  .boundary-body p {
+    line-height: 1.68;
+  }
+  /* 能做什么：三张卡片间距与内边距收紧 */
+  .use-grid {
+    gap: 12px;
+  }
+  .use-card {
+    padding: 18px 16px;
+  }
+  .use-card h3 {
+    margin-top: 14px;
+    font-size: 19px;
+  }
+  .use-card > p {
+    font-size: 14.5px;
+    line-height: 1.68;
+  }
+  .use-bullets {
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .use-link {
+    min-height: 44px;
+    padding-top: 18px;
+  }
+  /* 进阶能力：发丝网格改为 2 列紧凑卡片；JS 可用时默认只露前 4 项，其余由按钮展开 */
+  .features-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  html.js .features-grid:not(.is-expanded) > .feature[data-feature-extra] {
+    display: none;
+  }
+  html.js .features-more {
+    display: flex;
+    justify-content: center;
+    margin-top: 12px;
+  }
+  .feature {
+    padding: 14px 12px 16px;
+  }
+  .feature-icon {
+    width: 30px;
+    height: 30px;
+    margin-bottom: 10px;
+    border-radius: 9px;
+  }
+  .feature-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+  .feature h3 {
+    margin-bottom: 6px;
+    font-size: 14.5px;
+    line-height: 1.4;
+  }
+  .feature p {
+    font-size: 13px;
+    line-height: 1.62;
+  }
+  .more-row {
+    margin-top: 14px;
+    gap: 2px 14px;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .detail-tabs {
+    margin-top: 24px;
+  }
+  .detail-panel {
+    padding: 18px 14px 20px;
   }
   .detail-panel-head {
-    margin-bottom: 18px;
+    margin-bottom: 16px;
+  }
+  /* 触控热区：Tab、复制按钮、文档展开按钮至少 44px 高 */
+  .detail-tab {
+    min-height: 44px;
+  }
+  .docs-toggle {
+    min-height: 44px;
   }
   /* 窄屏下示例代码直接折行，不需要在卡片里左右滑动 */
   pre.code-block {
@@ -2711,9 +2892,15 @@ table.matrix tbody tr:hover {
   }
   .code-example-tab {
     flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
   }
   .copy-btn {
     margin-left: auto;
+    min-height: 44px;
+    padding: 0 12px;
   }
   .matrix-notes {
     padding: 18px 18px 4px;
@@ -2721,18 +2908,78 @@ table.matrix tbody tr:hover {
   .matrix-foot {
     padding: 14px 18px 18px;
   }
+  /* 文档区：卡片与提示条收紧间距 */
+  .docs-notice {
+    margin-bottom: 14px;
+    padding: 11px 12px;
+  }
   .docs-grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
+  .doc-group {
+    padding: 16px 8px 8px;
+  }
+  .doc-group h3 {
+    margin-bottom: 4px;
+  }
+  .doc-link {
+    padding: 9px 10px;
+  }
+  .docs-more {
+    margin-top: 14px;
+  }
+  /* 页脚：收紧上下留白；行内链接靠伪元素扩大热区，视觉尺寸不变 */
+  .site-footer {
+    padding: 38px 0 32px;
+  }
+  .footer-top {
+    gap: 18px;
+    padding-bottom: 20px;
+  }
+  .footer-bottom {
+    padding-top: 18px;
+  }
+  .link-arrow,
+  .footer-links a,
+  .footer-bottom a {
+    position: relative;
+  }
+  .link-arrow::after,
+  .footer-links a::after,
+  .footer-bottom a::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -4px;
+    right: -4px;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+  /* 折行时给 44px 热区留出行距，避免上下两行点击区域互相覆盖 */
+  .scripts-links {
+    gap: 22px 26px;
+  }
+  .footer-links {
+    row-gap: 22px;
+  }
+  /* 顶栏控件：点击热区全部 ≥44px；收紧间距后 381px 起仍可显示中文下载文案 */
   .nav-menu-panel {
     right: 18px;
   }
   .header-actions .nav-menu summary {
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+  .header-actions .btn-sm {
+    min-height: 44px;
+    padding: 0 12px;
   }
   .header-actions .lang-switch {
-    padding: 7px 9px;
+    min-height: 44px;
+    justify-content: center;
+    padding: 7px 8px;
   }
   .header-actions .lang-switch-full {
     display: none;

@@ -19,90 +19,124 @@ const uid = `demo-${lang}`;
 const scriptPanelId = `${uid}-script-panel`;
 const mcpPanelId = `${uid}-mcp-panel`;
 const arrow = '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>';
+const isZh = lang === 'zh';
+const mobileUi = {
+  show: isZh ? '展开交互演示' : 'Open interactive demo',
+  hide: isZh ? '收起交互演示' : 'Close interactive demo',
+};
+const playIcon = '<path d="M8 6v12l10-6-10-6Z"/>';
+const chevronIcon = '<path d="m6 9 6 6 6-6"/>';
 ---
 
-<section class="section demo-section" id="demo">
+<section class="demo-block" id="demo" aria-label={demo.title}>
   <span id="demo-script" class="demo-anchor" aria-hidden="true"></span>
   <span id="demo-mcp" class="demo-anchor" aria-hidden="true"></span>
-  <div class="wrap">
-    <div class="section-head" data-reveal="head">
-      <p class="kicker">{demo.kicker}</p>
-      <h2>{demo.title}</h2>
-      <p>{demo.sub}</p>
-    </div>
 
-    <div class="demo-shell" data-demo-shell data-lang={lang} data-reveal>
-      <div class="demo-tabbar">
-        <div class="demo-tabs" role="tablist" aria-label={demo.common.tabsLabel}>
-          <button
-            type="button"
-            class="demo-tab is-active"
-            id={`${uid}-script-tab`}
-            role="tab"
-            aria-selected="true"
-            aria-controls={scriptPanelId}
-            data-tab="script"
-          >
-            <span class="demo-tab-idx" aria-hidden="true">01</span>
-            <span>{demo.tabs.script}</span>
-          </button>
-          <button
-            type="button"
-            class="demo-tab"
-            id={`${uid}-mcp-tab`}
-            role="tab"
-            aria-selected="false"
-            aria-controls={mcpPanelId}
-            data-tab="mcp"
-            tabindex="-1"
-          >
-            <span class="demo-tab-idx" aria-hidden="true">02</span>
-            <span>{demo.tabs.mcp}</span>
-          </button>
-        </div>
-        <span class="demo-sim-badge">
-          <i aria-hidden="true"></i>
-          {demo.common.simBadge}
-        </span>
+  <!-- 手机端默认收起交互演示：轻量标题 + 展开按钮占位。桌面端隐藏；无 JS 时也隐藏，演示区保持完整可见 -->
+  <div class="wrap demo-launcher-wrap">
+    <div class="demo-launcher">
+      <div class="section-head">
+        <p class="kicker">{demo.kicker}</p>
+        <h2>{demo.title}</h2>
+        <p>{demo.sub}</p>
+      </div>
+      <button
+        type="button"
+        class="demo-launcher-btn"
+        data-mobile-toggle="demo"
+        data-expand-label={mobileUi.show}
+        data-collapse-label={mobileUi.hide}
+        aria-expanded="false"
+        aria-controls="demo-content"
+      >
+        <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true" set:html={playIcon} />
+        <span data-mobile-toggle-label>{mobileUi.show}</span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true" set:html={chevronIcon} />
+      </button>
+    </div>
+  </div>
+
+  <div class="section demo-section" id="demo-content">
+    <div class="wrap">
+      <div class="section-head" data-reveal="head">
+        <p class="kicker">{demo.kicker}</p>
+        <h2>{demo.title}</h2>
+        <p>{demo.sub}</p>
       </div>
 
-      <noscript>
-        <p class="demo-noscript">{demo.noscript}</p>
-      </noscript>
+      <div class="demo-shell" data-demo-shell data-lang={lang} data-reveal>
+        <div class="demo-tabbar">
+          <div class="demo-tabs" role="tablist" aria-label={demo.common.tabsLabel}>
+            <button
+              type="button"
+              class="demo-tab is-active"
+              id={`${uid}-script-tab`}
+              role="tab"
+              aria-selected="true"
+              aria-controls={scriptPanelId}
+              data-tab="script"
+            >
+              <span class="demo-tab-idx" aria-hidden="true">01</span>
+              <span>{demo.tabs.script}</span>
+            </button>
+            <button
+              type="button"
+              class="demo-tab"
+              id={`${uid}-mcp-tab`}
+              role="tab"
+              aria-selected="false"
+              aria-controls={mcpPanelId}
+              data-tab="mcp"
+              tabindex="-1"
+            >
+              <span class="demo-tab-idx" aria-hidden="true">02</span>
+              <span>{demo.tabs.mcp}</span>
+            </button>
+          </div>
+          <span class="demo-sim-badge">
+            <i aria-hidden="true"></i>
+            {demo.common.simBadge}
+          </span>
+        </div>
 
-      <ScriptDemo content={demo} id={`${uid}-script`} />
-      <McpDemo content={demo} id={`${uid}-mcp`} />
+        <noscript>
+          <p class="demo-noscript">{demo.noscript}</p>
+        </noscript>
 
-      <div class="demo-footnote">
-        <p>{demo.footnote}</p>
-        <div class="demo-footnote-links">
-          <a
-            class="link-arrow"
-            href={`${LINKS.docsBlob}/CONTROL_MODES.md`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {demo.links.modes}
-            <svg viewBox="0 0 24 24" aria-hidden="true" set:html={arrow} />
-          </a>
-          <a
-            class="link-arrow"
-            href={`${LINKS.docsBlob}/MCP.md`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {demo.links.mcp}
-            <svg viewBox="0 0 24 24" aria-hidden="true" set:html={arrow} />
-          </a>
-          <a
-            class="link-arrow"
-            href={`${LINKS.docsBlob}/SCRIPT_API.md`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {demo.links.scriptApi}
-            <svg viewBox="0 0 24 24" aria-hidden="true" set:html={arrow} />
-          </a>
+        <ScriptDemo content={demo} id={`${uid}-script`} />
+        <McpDemo content={demo} id={`${uid}-mcp`} />
+
+        <div class="demo-footnote">
+          <p>{demo.footnote}</p>
+          <div class="demo-footnote-links">
+            <a
+              class="link-arrow"
+              href={`${LINKS.docsBlob}/CONTROL_MODES.md`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {demo.links.modes}
+              <svg viewBox="0 0 24 24" aria-hidden="true" set:html={arrow} />
+            </a>
+            <a
+              class="link-arrow"
+              href={`${LINKS.docsBlob}/MCP.md`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {demo.links.mcp}
+              <svg viewBox="0 0 24 24" aria-hidden="true" set:html={arrow} />
+            </a>
+            <a
+              class="link-arrow"
+              href={`${LINKS.docsBlob}/SCRIPT_API.md`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {demo.links.scriptApi}
+              <svg viewBox="0 0 24 24" aria-hidden="true" set:html={arrow} />
+            </a>
+          </div>
         </div>
       </div>
     </div>
